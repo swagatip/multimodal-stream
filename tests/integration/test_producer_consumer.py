@@ -1,3 +1,5 @@
+from contextlib import redirect_stdout
+from io import StringIO
 import time
 import unittest
 from uuid import uuid4
@@ -39,7 +41,8 @@ class ProducerConsumerTests(unittest.TestCase):
             topic=TEST_TOPIC,
             auto_offset_reset="latest",
         )
-        self.addCleanup(self.consumer.close)
+        self.consume_messages_called = False
+        self.addCleanup(self._close_consumer_if_needed)
         self._wait_for_assignment()
 
     def test_string_message_is_received_unchanged(self) -> None:
@@ -55,21 +58,24 @@ class ProducerConsumerTests(unittest.TestCase):
         self.assertIsNone(self.consumer._poll_message(timeout=0.2))
 
     def _assert_round_trip(self, expected: str) -> None:
-        self.producer.send_message(expected, topic=TEST_TOPIC)
-        deadline = time.monotonic() + 15
+        producer_output = StringIO()
+        with redirect_stdout(producer_output):
+            self.producer.send_message(expected, topic=TEST_TOPIC)
 
-        while time.monotonic() < deadline:
-            remaining = deadline - time.monotonic()
-            if remaining <= 0:
-                break
+        consumer_output = StringIO()
+        with redirect_stdout(consumer_output):
+            self.consume_messages_called = True
+            self.consumer.consume_messages(max_messages=1)
 
-            message = self.consumer._poll_message(timeout=min(1, remaining))
-            if message is None:
-                continue
-            self.assertEqual(self.consumer._decode_message(message), expected)
-            return
+        self.assertIn(
+            f"Sent message to Topic: {TEST_TOPIC}",
+            producer_output.getvalue(),
+        )
+        self.assertIn(f"Received: {expected}\n", consumer_output.getvalue())
 
-        self.fail("Consumer did not receive the message within 15 seconds.")
+    def _close_consumer_if_needed(self) -> None:
+        if not self.consume_messages_called:
+            self.consumer.close()
 
     def _wait_for_assignment(self) -> None:
         deadline = time.monotonic() + 15
