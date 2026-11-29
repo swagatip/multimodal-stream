@@ -6,23 +6,42 @@ MESSAGE = "Hello from the Python producer!"
 FLUSH_TIMEOUT_SECONDS = 10
 
 
+class KafkaDeliveryError(RuntimeError):
+    def __init__(self, error: KafkaError) -> None:
+        self.kafka_error = error
+        super().__init__(f"Kafka message delivery failed: {error}")
+
+    @property
+    def retriable(self) -> bool:
+        return self.kafka_error.retriable()
+
+
 class MessageProducer:
     def __init__(self) -> None:
         self._producer = Producer({"bootstrap.servers": BOOTSTRAP_SERVERS})
-        self._delivery_errors: list[str] = []
+        self._delivery_errors: list[KafkaError] = []
 
     def report_delivery(self, error: KafkaError | None, message: Message) -> None:
         if error is not None:
-            self._delivery_errors.append(str(error))
+            self._delivery_errors.append(error)
             return
 
         print(f"Delivered to {message.topic()} [{message.partition()}]")
 
     def send_message(self, message_text: str, topic: str = TOPIC) -> None:
+        self.send_payload(message_text.encode("utf-8"), topic)
+
+    def send_payload(
+        self,
+        payload: bytes,
+        topic: str = TOPIC,
+        key: str | None = None,
+    ) -> None:
         self._delivery_errors.clear()
         self._producer.produce(
             topic,
-            value=message_text.encode("utf-8"),
+            key=key.encode("utf-8") if key is not None else None,
+            value=payload,
             callback=self.report_delivery,
         )
         remaining_messages = self._producer.flush(timeout=FLUSH_TIMEOUT_SECONDS)
@@ -33,9 +52,7 @@ class MessageProducer:
                 f"{FLUSH_TIMEOUT_SECONDS} seconds."
             )
         if self._delivery_errors:
-            raise RuntimeError(
-                f"Kafka message delivery failed: {self._delivery_errors[0]}"
-            )
+            raise KafkaDeliveryError(self._delivery_errors[0])
 
         print(f"Sent message to Topic: {topic}")
 

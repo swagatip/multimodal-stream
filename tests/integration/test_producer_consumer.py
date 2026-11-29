@@ -52,7 +52,7 @@ class ProducerConsumerTests(unittest.TestCase):
         self._assert_round_trip("café — 你好")
 
     def test_idle_consumer_receives_no_message(self) -> None:
-        self.assertIsNone(self.consumer.poll_message(timeout=0.2))
+        self.assertIsNone(self.consumer._poll_message(timeout=0.2))
 
     def _assert_round_trip(self, expected: str) -> None:
         self.producer.send_message(expected, topic=TEST_TOPIC)
@@ -63,10 +63,10 @@ class ProducerConsumerTests(unittest.TestCase):
             if remaining <= 0:
                 break
 
-            message = self.consumer.poll_message(timeout=min(1, remaining))
+            message = self.consumer._poll_message(timeout=min(1, remaining))
             if message is None:
                 continue
-            self.assertEqual(self.consumer.decode_message(message), expected)
+            self.assertEqual(self.consumer._decode_message(message), expected)
             return
 
         self.fail("Consumer did not receive the message within 15 seconds.")
@@ -74,11 +74,11 @@ class ProducerConsumerTests(unittest.TestCase):
     def _wait_for_assignment(self) -> None:
         deadline = time.monotonic() + 15
         while time.monotonic() < deadline:
-            message = self.consumer.poll_message(timeout=0.1)
+            message = self.consumer._poll_message(timeout=0.1)
             if message is not None:
                 self.fail("Received an unexpected message before publishing.")
             if self.consumer.has_assignment():
-                message = self.consumer.poll_message(timeout=0.5)
+                message = self.consumer._poll_message(timeout=0.5)
                 if message is not None:
                     self.fail("Received an unexpected message before publishing.")
                 return

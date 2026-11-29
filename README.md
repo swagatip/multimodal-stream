@@ -13,6 +13,8 @@ $env:AWS_ACCESS_KEY_ID = "local-video-access-key"
 $env:AWS_SECRET_ACCESS_KEY = "local-video-secret-key-change-me"
 $env:AWS_DEFAULT_REGION = "us-east-1"
 $env:OBJECT_STORAGE_ENDPOINT_URL = "http://localhost:8333"
+# Optional; defaults to "video-chunks".
+$env:VIDEO_CHUNKS_BUCKET = "video-chunks"
 docker compose up -d
 ```
 Tip: Run the following to see if docker is running:
@@ -37,7 +39,7 @@ python .\scripts\initialize_kafka_topic.py
 
 The script defaults to `localhost:9092`, one partition, and a replication factor of one for the local single-broker setup. Configure appropriate broker access and topic settings before using it with a production cluster.
 
-4. Start the consumer in one terminal. It needs to be running before the producer starts. A new consumer group starts with messages published after it subscribes.
+4. Start the consumer in one terminal. With `auto.offset.reset` set to `earliest`, a consumer group with no committed offsets starts at the earliest retained message, so it may receive messages published before it subscribed.
 
 ```powershell
 python .\src\multimodal_stream\consumer.py
@@ -82,13 +84,16 @@ Note: the link is not a browser console. Use an S3 client configured with the cr
    python -c "import boto3, os; s3=boto3.client('s3', endpoint_url=os.environ['OBJECT_STORAGE_ENDPOINT_URL'], region_name='us-east-1'); print([bucket['Name'] for bucket in s3.list_buckets()['Buckets']])"
    ```
 
-`S3ObjectStorage` uses `OBJECT_STORAGE_ENDPOINT_URL` for SeaweedFS and the standard AWS credential/region environment variables. For AWS S3, leave the endpoint unset and use an IAM role or appropriately scoped credentials. The Compose credentials are for local development only. This storage adapter does not yet publish Kafka video events.
+`S3ObjectStorage` uses `OBJECT_STORAGE_ENDPOINT_URL` for SeaweedFS and the standard AWS credential/region environment variables. For AWS S3, leave the endpoint unset and use an IAM role or appropriately scoped credentials. The Compose credentials are for local development only.
+
+`VideoProducer` composes the chunker, object storage, and Kafka producer. It uploads each chunk to `VIDEO_CHUNKS_BUCKET`, then publishes a keyed `video.chunk` event; after all chunks are uploaded and published, it sends a `video.completed` event. Both event types use the shared schemas in `video\message_types.py`. The consumer currently dispatches these events and logs their metadata; video assembly, persistence, and downstream processing are not implemented yet.
 
 ### Tests
 
 - Unit tests use mocks and do not require external services.
 - Kafka integration tests require the local broker and create/use a separate `messages.integration` topic.
 - The video object-storage integration test requires SeaweedFS and its S3 credentials. It creates the `video-chunks` bucket if needed, so the credentials must be allowed to create or access that bucket.
+- The video producer-consumer integration test requires Kafka and SeaweedFS, verifies uploaded chunk objects and consumed video events, and removes its test objects afterward. It uses `VIDEO_CHUNKS_TEST_BUCKET` if set, otherwise `video-chunks`; the credentials must be allowed to create or access that bucket and delete its test objects.
 
 Run the unit and integration test suites separately:
 
@@ -106,6 +111,13 @@ python -m unittest discover -s tests\integration -p test_file.py -v
 python -m unittest discover -s tests\integration -p test_file.py -k test_case_name -v
 ```
 
+Run the video producer-consumer integration test separately:
+
+```powershell
+$env:PYTHONPATH = ".\src"
+python -m unittest discover -s tests\integration -p test_video_producer_consumer.py -v
+```
+
 
 Unit testing individual files and test cases:
 
@@ -115,7 +127,7 @@ python -m unittest discover -s tests\unit -p test_file.py -v
 python -m unittest discover -s tests\unit -p test_file.py -k test_case_name -v
 ```
 
-Unit tests that load the test-only logging configuration from `tests\unit\logging.ini` display `INFO` messages from the `multimodal_stream` package in the console. This configuration is for tests only; applications using any part of the project should configure logging in their own entry point.
+The consumer CLI configures INFO logging so video event metadata appears in the console. Unit tests that load the test-only logging configuration from `tests\unit\logging.ini` also display `INFO` messages from the `multimodal_stream` package. Applications embedding package components should configure logging in their own entry point.
 
 ### Optional Kafka CLI smoke test
 
