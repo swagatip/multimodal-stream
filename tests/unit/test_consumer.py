@@ -5,57 +5,56 @@ from multimodal_stream.consumer import MessageConsumer
 
 
 class ConsumerMessageParsingTests(unittest.TestCase):
-    @patch("multimodal_stream.consumer.Consumer")
-    def test_video_chunk_event_is_dispatched(
-        self,
-        consumer_type: MagicMock,
-    ) -> None:
-        consumer = MessageConsumer()
-
-        with patch.object(consumer, "_handle_video_chunk") as handle_chunk:
-            with patch.object(consumer, "_handle_video_completed") as handle_completed:
+    def test_video_chunk_event_is_dispatched(self) -> None:
+        with patch("multimodal_stream.consumer.Consumer"):
+            with patch(
+                "multimodal_stream.consumer.VideoConsumer"
+            ) as video_consumer_type:
+                video_consumer_type.return_value.handle_event.return_value = True
+                consumer = MessageConsumer()
+                payload = {"event_type": "video.chunk"}
                 consumer._parse_message('{"event_type":"video.chunk"}')
 
-        handle_chunk.assert_called_once_with({"event_type": "video.chunk"})
-        handle_completed.assert_not_called()
+        video_consumer_type.return_value.handle_event.assert_called_once_with(payload)
 
-    @patch("multimodal_stream.consumer.Consumer")
-    def test_video_completed_event_is_dispatched(
-        self,
-        consumer_type: MagicMock,
-    ) -> None:
-        consumer = MessageConsumer()
+    def test_video_completed_event_is_dispatched(self) -> None:
+        with patch("multimodal_stream.consumer.Consumer"):
+            with patch(
+                "multimodal_stream.consumer.VideoConsumer"
+            ) as video_consumer_type:
+                video_consumer_type.return_value.handle_event.return_value = True
+                consumer = MessageConsumer()
+                payload = {"event_type": "video.completed"}
+                consumer._parse_message('{"event_type":"video.completed"}')
 
-        with patch.object(consumer, "_handle_video_completed") as handle_completed:
-            consumer._parse_message('{"event_type":"video.completed"}')
+        video_consumer_type.return_value.handle_event.assert_called_once_with(payload)
 
-        handle_completed.assert_called_once_with(
-            {"event_type": "video.completed"}
-        )
+    def test_non_video_message_defaults_to_text(self) -> None:
+        with patch("multimodal_stream.consumer.Consumer"):
+            with patch(
+                "multimodal_stream.consumer.VideoConsumer"
+            ) as video_consumer_type:
+                consumer = MessageConsumer()
+                with patch.object(consumer, "_handle_text_message") as handle_text:
+                    consumer._parse_message("plain text")
 
-    @patch("multimodal_stream.consumer.Consumer")
-    def test_non_video_message_defaults_to_text(
-        self,
-        consumer_type: MagicMock,
-    ) -> None:
-        consumer = MessageConsumer()
-
-        with patch.object(consumer, "_handle_text_message") as handle_text:
-            consumer._parse_message("plain text")
-
+        video_consumer_type.return_value.handle_event.assert_not_called()
         handle_text.assert_called_once_with("plain text")
 
-    @patch("multimodal_stream.consumer.Consumer")
-    def test_unrecognized_event_defaults_to_text(
-        self,
-        consumer_type: MagicMock,
-    ) -> None:
-        consumer = MessageConsumer()
-        text_event = '{"event_type":"data.unknown","text":"hello"}'
+    def test_unrecognized_event_defaults_to_text(self) -> None:
+        with patch("multimodal_stream.consumer.Consumer"):
+            with patch(
+                "multimodal_stream.consumer.VideoConsumer"
+            ) as video_consumer_type:
+                video_consumer_type.return_value.handle_event.return_value = False
+                consumer = MessageConsumer()
+                text_event = '{"event_type":"data.unknown","text":"hello"}'
+                with patch.object(consumer, "_handle_text_message") as handle_text:
+                    consumer._parse_message(text_event)
 
-        with patch.object(consumer, "_handle_text_message") as handle_text:
-            consumer._parse_message(text_event)
-
+        video_consumer_type.return_value.handle_event.assert_called_once_with(
+            {"event_type": "data.unknown", "text": "hello"}
+        )
         handle_text.assert_called_once_with(text_event)
 
     @patch("multimodal_stream.consumer.Consumer")

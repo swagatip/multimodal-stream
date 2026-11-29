@@ -120,7 +120,7 @@ class VideoProducerConsumerTests(unittest.TestCase):
                     expected_chunk_count,
                 )
                 with self.assertLogs(
-                    "multimodal_stream.consumer",
+                    "multimodal_stream.video.video_consumer",
                     level="INFO",
                 ) as consumer_logs:
                     self.consume_messages_called = True

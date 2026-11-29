@@ -116,7 +116,7 @@ Note: the link is not a browser console. Use an S3 client configured with the cr
 
 `S3ObjectStorage` uses `OBJECT_STORAGE_ENDPOINT_URL` for SeaweedFS and the standard AWS credential/region environment variables. For AWS S3, leave the endpoint unset and use an IAM role or appropriately scoped credentials. The Compose credentials are for local development only.
 
-`VideoProducer` composes the chunker, object storage, and Kafka producer. It uploads each chunk to `VIDEO_CHUNKS_BUCKET`, then publishes a keyed `video.chunk` event; after all chunks are uploaded and published, it sends a `video.completed` event. Both event types use the shared schemas in `video\message_types.py`. The consumer currently dispatches these events and logs their metadata; video assembly, persistence, and downstream processing are not implemented yet.
+`VideoProducer` composes the chunker, object storage, and Kafka producer. It uploads each chunk to `VIDEO_CHUNKS_BUCKET`, then publishes a keyed `video.chunk` event; after all chunks are uploaded and published, it sends a `video.completed` event. Both event types use the shared schemas in `video\message_types.py`. The consumer validates chunk metadata and stores accepted metadata in memory by video ID and chunk index. Identical duplicates are ignored; invalid or conflicting chunks are logged and skipped. It logs `video.completed` metadata; video assembly, durable metadata persistence, and downstream processing are not implemented yet.
 
 ### Tests
 

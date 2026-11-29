@@ -3,7 +3,7 @@ import logging
 
 from confluent_kafka import Consumer, Message
 
-logger = logging.getLogger(__name__)
+from multimodal_stream.video.video_consumer import VideoConsumer
 
 BOOTSTRAP_SERVERS = "localhost:9092"
 TOPIC = "messages"
@@ -17,6 +17,7 @@ class MessageConsumer:
         auto_offset_reset: str = "earliest",
     ) -> None:
         self.topic = topic
+        self._video_consumer = VideoConsumer()
         self._consumer = Consumer(
             {
                 "bootstrap.servers": BOOTSTRAP_SERVERS,
@@ -77,22 +78,10 @@ class MessageConsumer:
             self._handle_text_message(value)
             return
 
-        if isinstance(payload, dict):
-            event_type = payload.get("event_type")
-            if event_type == "video.chunk":
-                self._handle_video_chunk(payload)
-                return
-            if event_type == "video.completed":
-                self._handle_video_completed(payload)
-                return
+        if isinstance(payload, dict) and self._video_consumer.handle_event(payload):
+            return
 
         self._handle_text_message(value)
-
-    def _handle_video_chunk(self, payload: dict[str, object]) -> None:
-        logger.info("Received video chunk metadata: %s", payload)
-
-    def _handle_video_completed(self, payload: dict[str, object]) -> None:
-        logger.info("Received video completed metadata: %s", payload)
 
     @staticmethod
     def _handle_text_message(message_text: str) -> None:
