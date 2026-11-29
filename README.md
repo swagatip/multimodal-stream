@@ -59,6 +59,36 @@ python .\src\multimodal_stream\producer.py
 docker compose down
 ```
 
+### Day-to-Day Development Workflow
+
+After completing the initial configuration, run these commands from the repository root in PowerShell. Keep the environment variables from the setup section set in the same PowerShell session; set them again if you open a new session.
+
+1. Set up the environment variables: 
+```powershell
+$env:AWS_ACCESS_KEY_ID = "local-video-access-key"
+$env:AWS_SECRET_ACCESS_KEY = "local-video-secret-key-change-me"
+$env:AWS_DEFAULT_REGION = "us-east-1"
+$env:OBJECT_STORAGE_ENDPOINT_URL = "http://localhost:8333"
+# Optional; defaults to "video-chunks".
+$env:VIDEO_CHUNKS_BUCKET = "video-chunks"
+$env:PYTHONPATH = ".\src"
+```
+
+1. Start Kafka and SeaweedFS if needed:
+
+   ```powershell
+   docker compose ps # To check the docker status
+   docker compose down # Shutdown the docker if you need a restart
+   docker compose up -d #Start the docker, if it is not running already
+   ```
+
+2. Set the source path and run the unit/integration tests:
+
+   ```powershell
+   python -m unittest discover -s tests\unit -v
+   python -m unittest discover -s tests\integration -v
+   ```
+
 ### Local video object storage with SeaweedFS
 
 SeaweedFS exposes an S3-compatible API for local development. The Compose service stores data in a named volume, so uploaded objects remain after `docker compose down`.
