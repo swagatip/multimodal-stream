@@ -13,8 +13,6 @@ $env:AWS_ACCESS_KEY_ID = "local-video-access-key"
 $env:AWS_SECRET_ACCESS_KEY = "local-video-secret-key-change-me"
 $env:AWS_DEFAULT_REGION = "us-east-1"
 $env:OBJECT_STORAGE_ENDPOINT_URL = "http://localhost:8333"
-# Optional; defaults to "video-chunks".
-$env:VIDEO_CHUNKS_BUCKET = "video-chunks"
 docker compose up -d
 ```
 Tip: Run the following to see if docker is running:
@@ -69,8 +67,6 @@ $env:AWS_ACCESS_KEY_ID = "local-video-access-key"
 $env:AWS_SECRET_ACCESS_KEY = "local-video-secret-key-change-me"
 $env:AWS_DEFAULT_REGION = "us-east-1"
 $env:OBJECT_STORAGE_ENDPOINT_URL = "http://localhost:8333"
-# Optional; defaults to "video-chunks".
-$env:VIDEO_CHUNKS_BUCKET = "video-chunks"
 $env:PYTHONPATH = ".\src"
 ```
 
@@ -108,7 +104,7 @@ Note: the link is not a browser console. Use an S3 client configured with the cr
    python -m unittest discover -s tests\integration -p test_video_object_storage.py -v
    ```
 
-   To list buckets and confirm `video-chunks` exists:
+   To list buckets and confirm `video-chunks` and `video-assembled` exist:
 
    ```powershell
    python -c "import boto3, os; s3=boto3.client('s3', endpoint_url=os.environ['OBJECT_STORAGE_ENDPOINT_URL'], region_name='us-east-1'); print([bucket['Name'] for bucket in s3.list_buckets()['Buckets']])"
@@ -116,14 +112,15 @@ Note: the link is not a browser console. Use an S3 client configured with the cr
 
 `S3ObjectStorage` uses `OBJECT_STORAGE_ENDPOINT_URL` for SeaweedFS and the standard AWS credential/region environment variables. For AWS S3, leave the endpoint unset and use an IAM role or appropriately scoped credentials. The Compose credentials are for local development only.
 
-`VideoProducer` composes the chunker, object storage, and Kafka producer. It uploads each chunk to `VIDEO_CHUNKS_BUCKET`, then publishes a keyed `video.chunk` event; after all chunks are uploaded and published, it sends a `video.completed` event. Both event types use the shared schemas in `video\message_types.py`. The consumer validates chunk metadata and stores accepted metadata in memory by video ID and chunk index. Identical duplicates are ignored; invalid or conflicting chunks are logged and skipped. It logs `video.completed` metadata; video assembly, durable metadata persistence, and downstream processing are not implemented yet.
+`VideoProducer` composes the chunker, object storage, and Kafka producer. It uploads each chunk to `VIDEO_CHUNKS_BUCKET`. 
+`VideoConsumer` stitches the chunks and stores stitched video to `VIDEO_ASSEMBLED_BUCKET`.
 
 ### Tests
 
 - Unit tests use mocks and do not require external services.
 - Kafka integration tests require the local broker and create/use a separate `messages.integration` topic.
 - The video object-storage integration test requires SeaweedFS and its S3 credentials. It creates the `video-chunks` bucket if needed, so the credentials must be allowed to create or access that bucket.
-- The video producer-consumer integration test requires Kafka and SeaweedFS, verifies uploaded chunk objects and consumed video events, and removes its test objects afterward. It uses `VIDEO_CHUNKS_TEST_BUCKET` if set, otherwise `video-chunks`; the credentials must be allowed to create or access that bucket and delete its test objects.
+- The video producer-consumer integration test requires Kafka and SeaweedFS. It covers interleaved videos, invalid metadata, incomplete event sequences, duplicate events, and missing or corrupt source chunks in addition to the successful round trip. Each test uses a unique Kafka topic and removes its test objects and topic afterward. It uses the bucket names configured in `src/multimodal_stream/config.py` (`video-chunks` and `video-assembled`); the credentials must be allowed to create or access both buckets and delete the test objects.
 
 Run the unit and integration test suites separately:
 
@@ -131,6 +128,13 @@ Run the unit and integration test suites separately:
 $env:PYTHONPATH = ".\src"
 python -m unittest discover -s tests\unit -v
 python -m unittest discover -s tests\integration -v
+```
+
+If you want to turn on warnings in your tests:
+```powershell
+$env:PYTHONPATH = ".\src"
+python -W default -m unittest discover -s tests\unit -v
+python -W default -m unittest discover -s tests\integration -v
 ```
 
 Integration testing individual files and test cases:

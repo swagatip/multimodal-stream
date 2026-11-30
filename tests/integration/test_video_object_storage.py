@@ -10,7 +10,6 @@ from uuid import uuid4
 import boto3
 from botocore.exceptions import ClientError
 
-from multimodal_stream.storage.object_storage import ObjectStorage
 from multimodal_stream.storage.s3_object_storage import S3ObjectStorage
 from multimodal_stream.video.video_chunker import VideoChunker
 
@@ -32,7 +31,7 @@ class VideoObjectStorageTests(unittest.TestCase):
             )
 
         cls.bucket = os.getenv("OBJECT_STORAGE_TEST_BUCKET", "video-chunks")
-        cls.storage: ObjectStorage = S3ObjectStorage(endpoint_url=endpoint_url)
+        cls.storage = S3ObjectStorage(endpoint_url=endpoint_url)
         cls.s3_client = boto3.client(
             "s3",
             endpoint_url=endpoint_url,
@@ -46,6 +45,13 @@ class VideoObjectStorageTests(unittest.TestCase):
             if error_code not in {"BucketAlreadyOwnedByYou", "BucketAlreadyExists"}:
                 raise
             cls.s3_client.head_bucket(Bucket=cls.bucket)
+
+    @classmethod
+    def tearDownClass(cls) -> None:
+        try:
+            cls.storage.close()
+        finally:
+            cls.s3_client.close()
 
     def test_video_chunks_round_trip_through_object_storage(self) -> None:
         original_data = bytes(range(256)) * 2

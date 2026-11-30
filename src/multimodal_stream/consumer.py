@@ -18,6 +18,7 @@ class MessageConsumer:
     ) -> None:
         self.topic = topic
         self._video_consumer = VideoConsumer()
+        self._closed = False
         self._consumer = Consumer(
             {
                 "bootstrap.servers": BOOTSTRAP_SERVERS,
@@ -88,7 +89,14 @@ class MessageConsumer:
         print(f"Received: {message_text}")
 
     def close(self) -> None:
-        self._consumer.close()
+        if self._closed:
+            return
+
+        self._closed = True
+        try:
+            self._consumer.close()
+        finally:
+            self._video_consumer.close()
 
 
 def main() -> None:

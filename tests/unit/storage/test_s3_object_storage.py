@@ -63,3 +63,11 @@ class S3ObjectStorageTests(unittest.TestCase):
             Bucket="video-chunks",
             Key="videos/example/000000",
         )
+
+    @patch("multimodal_stream.storage.s3_object_storage.boto3.client")
+    def test_close_closes_s3_client(self, client_factory: MagicMock) -> None:
+        storage = S3ObjectStorage(endpoint_url="http://localhost:8333")
+
+        storage.close()
+
+        client_factory.return_value.close.assert_called_once_with()

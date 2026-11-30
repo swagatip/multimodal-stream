@@ -85,3 +85,18 @@ class ConsumerMessageParsingTests(unittest.TestCase):
 
         consumer_type.return_value.poll.assert_not_called()
         consumer_type.return_value.close.assert_called_once_with()
+
+    @patch("multimodal_stream.consumer.Consumer")
+    @patch("multimodal_stream.consumer.VideoConsumer")
+    def test_close_closes_kafka_and_video_consumers_once(
+        self,
+        video_consumer_type: MagicMock,
+        consumer_type: MagicMock,
+    ) -> None:
+        consumer = MessageConsumer()
+
+        consumer.close()
+        consumer.close()
+
+        consumer_type.return_value.close.assert_called_once_with()
+        video_consumer_type.return_value.close.assert_called_once_with()

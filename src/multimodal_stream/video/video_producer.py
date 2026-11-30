@@ -68,14 +68,12 @@ class VideoProducer:
         message_producer: MessageProducer | None = None,
         storage: ObjectStorage | None = None,
         chunker: VideoChunker | None = None,
-        bucket: str = VIDEO_CHUNKS_BUCKET,
     ) -> None:
         self._message_producer = (
             message_producer if message_producer is not None else MessageProducer()
         )
         self._storage = storage if storage is not None else S3ObjectStorage()
         self._chunker = chunker if chunker is not None else VideoChunker()
-        self._bucket = bucket
 
     def send_video(self, video_path: Path, topic: str = TOPIC) -> str:
         video_path = Path(video_path)
@@ -109,7 +107,7 @@ class VideoProducer:
         object_key = f"videos/{video_id}/chunks/{chunk.chunk_index:06d}"
         self._retry_operation(
             lambda: self._storage.put_object(
-                self._bucket,
+                VIDEO_CHUNKS_BUCKET,
                 object_key,
                 chunk.data,
             ),
@@ -126,7 +124,7 @@ class VideoProducer:
             "created_at": self._utc_now(),
             "chunk_index": chunk.chunk_index,
             "chunk_count": chunk.chunk_count,
-            "bucket": self._bucket,
+            "bucket": VIDEO_CHUNKS_BUCKET,
             "object_key": object_key,
             "offset_bytes": chunk.offset_bytes,
             "size_bytes": chunk.size_bytes,

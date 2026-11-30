@@ -23,7 +23,7 @@ services:
     command:
       - |
         printf '{"identities":[{"name":"local-dev","credentials":[{"accessKey":"%s","secretKey":"%s"}],"actions":["Admin","Read","List","Tagging","Write"]}]}' "$$S3_ACCESS_KEY" "$$S3_SECRET_KEY" > /tmp/seaweedfs-s3.json
-        exec weed server -dir=/data -filer -s3 -s3.config=/tmp/seaweedfs-s3.json
+        exec weed server -dir=/data -volume.max=16 -filer -s3 -s3.config=/tmp/seaweedfs-s3.json
     environment:
       S3_ACCESS_KEY: ${AWS_ACCESS_KEY_ID:?Set AWS_ACCESS_KEY_ID before starting Docker Compose}
       S3_SECRET_KEY: ${AWS_SECRET_ACCESS_KEY:?Set AWS_SECRET_ACCESS_KEY before starting Docker Compose}

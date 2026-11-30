@@ -7,6 +7,7 @@ from unittest.mock import MagicMock, call, patch
 from botocore.exceptions import ClientError
 from confluent_kafka import KafkaError
 
+from multimodal_stream.config import VIDEO_CHUNKS_BUCKET
 from multimodal_stream.producer import KafkaDeliveryError
 from multimodal_stream.video.video_data_types import VideoChunk
 from multimodal_stream.video.video_producer import VideoProducer, VideoSendError
@@ -41,7 +42,6 @@ class VideoProducerTests(unittest.TestCase):
             message_producer=message_producer,
             storage=storage,
             chunker=chunker,
-            bucket="video-chunks-test",
         )
 
         video_id = video_producer.send_video(
@@ -61,11 +61,11 @@ class VideoProducerTests(unittest.TestCase):
         )
         self.assertEqual(
             storage.put_object.call_args_list[0],
-            call("video-chunks-test", f"videos/{video_id}/chunks/000000", b"first"),
+            call(VIDEO_CHUNKS_BUCKET, f"videos/{video_id}/chunks/000000", b"first"),
         )
         self.assertEqual(
             storage.put_object.call_args_list[1],
-            call("video-chunks-test", f"videos/{video_id}/chunks/000001", b"second"),
+            call(VIDEO_CHUNKS_BUCKET, f"videos/{video_id}/chunks/000001", b"second"),
         )
 
         send_calls = message_producer.send_payload.call_args_list
@@ -109,7 +109,6 @@ class VideoProducerTests(unittest.TestCase):
             message_producer=message_producer,
             storage=storage,
             chunker=chunker,
-            bucket="video-chunks-test",
         )
 
         with self.assertRaises(VideoSendError) as error_context:
@@ -156,7 +155,6 @@ class VideoProducerTests(unittest.TestCase):
             message_producer=message_producer,
             storage=storage,
             chunker=chunker,
-            bucket="video-chunks-test",
         )
 
         with (
@@ -205,7 +203,6 @@ class VideoProducerTests(unittest.TestCase):
             message_producer=message_producer,
             storage=MagicMock(),
             chunker=chunker,
-            bucket="video-chunks-test",
         )
 
         with patch("multimodal_stream.video.video_producer.time.sleep"):
@@ -259,7 +256,6 @@ class VideoProducerTests(unittest.TestCase):
             message_producer=message_producer,
             storage=storage,
             chunker=chunker,
-            bucket="video-chunks-test",
         )
 
         with patch("multimodal_stream.video.video_producer.time.sleep"):

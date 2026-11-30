@@ -18,6 +18,9 @@ class S3ObjectStorage:
 
         self._client = boto3.client("s3", **client_options)
 
+    def close(self) -> None:
+        self._client.close()
+
     def put_object(
         self,
         bucket: str,
