@@ -33,7 +33,11 @@ $env:PYTHONPATH = ".\src"
 python .\demos\demo2_video_message\run_demo.py
 ```
 
-<video src="https://raw.githubusercontent.com/swagatip/multimodal-stream/main/demos/demo2_video_message/demo2_video_round_trip.mp4" controls></video>
+Demo:
+
+
+https://github.com/user-attachments/assets/765b9d62-d834-43e3-a486-e64aea3f6d9f
+
 
 
 ## Configurations
