@@ -1,4 +1,5 @@
 import io
+import logging
 from contextlib import redirect_stdout
 from uuid import uuid4
 
@@ -9,6 +10,9 @@ from multimodal_stream.producer import BOOTSTRAP_SERVERS, MessageProducer
 
 
 def main() -> None:
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
+    logging.getLogger("multimodal_stream.producer").setLevel(logging.DEBUG)
+
     run_id = uuid4().hex[:8]
     topic = f"demo1.text.{run_id}"
     admin_client = AdminClient({"bootstrap.servers": BOOTSTRAP_SERVERS})

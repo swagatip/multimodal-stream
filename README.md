@@ -22,6 +22,22 @@ Expected output:
 
 ![Demo 1 output showing a Kafka text message sent and received](./demos/demo1_text_message/demo1_text_message_result.png)
 
+### Demo 2: Kafka video-message round trip
+
+This demo chunks `autumn_leaves.mp4`, sends the chunks and completion event through Kafka, and uses the consumer to stitch and verify the video. It logs periodic producer and consumer progress, then writes the received file beside the source as `autumn_leaves_received.mp4`. The script creates and deletes a unique Kafka topic and removes its temporary object-storage data after a successful send.
+
+With Kafka and SeaweedFS running and the environment variables from the local setup configured, run from the repository root:
+
+```powershell
+$env:PYTHONPATH = ".\src"
+python .\demos\demo2_video_message\run_demo.py
+```
+
+<video controls width="640">
+  <source src="./demos/demo2_video_message/demo2_video_round_trip.mp4" type="video/mp4">
+  Your browser does not support embedded videos.
+</video>
+
 ## Configurations
 
 ### Configuration to setup Kafka producer-consumer locally

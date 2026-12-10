@@ -1,4 +1,8 @@
+import logging
+
 from confluent_kafka import KafkaError, Message, Producer
+
+logger = logging.getLogger(__name__)
 
 BOOTSTRAP_SERVERS = "localhost:9092"
 TOPIC = "messages"
@@ -26,10 +30,14 @@ class MessageProducer:
             self._delivery_errors.append(error)
             return
 
-        print(f"Producer: Message Delivered to Topic {message.topic()} [{message.partition()}]!")
+        logger.debug(
+            "Producer: Message Delivered to Topic %s [%d]!",
+            message.topic(),
+            message.partition(),
+        )
 
     def send_message(self, message_text: str, topic: str = TOPIC) -> None:
-        print(f"Producer: Sending Text message [{message_text}]")
+        logger.info("Producer: Sending Text message [%s]", message_text)
         self.send_payload(message_text.encode("utf-8"), topic)
 
     def send_payload(
@@ -57,6 +65,8 @@ class MessageProducer:
 
 
 def main() -> None:
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
+    logger.setLevel(logging.DEBUG)
     producer = MessageProducer()
     producer.send_message(MESSAGE)
 
