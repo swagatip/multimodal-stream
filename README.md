@@ -33,14 +33,9 @@ $env:PYTHONPATH = ".\src"
 python .\demos\demo2_video_message\run_demo.py
 ```
 
-
-
 Demo:
 
-<video controls width="640">
-  <source src="https://raw.githubusercontent.com/swagatip/multimodal-stream/main/demos/demo2_video_message/demo2_video_round_trip_speed_1_5x.mp4" type="video/mp4">
-  Your browser does not support embedded videos.
-</video>
+https://github.com/user-attachments/assets/765b9d62-d834-43e3-a486-e64aea3f6d9f
 
 
 ## Configurations
