@@ -2,6 +2,28 @@
 
 This project explores streaming multimodal data and various concepts around it.
 
+author: @swagatip **Author:** [@swagatip](https://github.com/swagatip)  
+**AI assistant:** GitHub Copilot
+
+## Demos
+
+### Demo 1: Kafka text-message round trip
+
+This demo sends a text message through Kafka using the project producer and consumer, then verifies the consumer received it. The script creates and deletes a unique topic for each run.
+
+Complete the local setup below first. From the repository root, run:
+
+```powershell
+$env:PYTHONPATH = ".\src"
+python .\demos\demo1_text_message\run_demo.py
+```
+
+Expected output:
+
+![Demo 1 output showing a Kafka text message sent and received](./demos/demo1_text_message/demo1_text_message_result.png)
+
+## Configurations
+
 ### Configuration to setup Kafka producer-consumer locally
 
 Prerequisites: Docker Desktop and Python 3.10 or later.

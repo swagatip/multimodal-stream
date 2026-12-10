@@ -37,7 +37,7 @@ class MessageConsumer:
             ):
                 raise ValueError("max_messages must be a positive integer or None.")
 
-            print(f"Listening for messages on {self.topic}. Press Ctrl+C to stop.")
+            print(f"Consumer: Listening for messages on Topic {self.topic}. Press Ctrl+C to stop.")
             consumed_messages = 0
             while max_messages is None or consumed_messages < max_messages:
                 message = self._poll_message()

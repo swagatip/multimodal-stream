@@ -26,9 +26,10 @@ class MessageProducer:
             self._delivery_errors.append(error)
             return
 
-        print(f"Delivered to {message.topic()} [{message.partition()}]")
+        print(f"Producer: Message Delivered to Topic {message.topic()} [{message.partition()}]!")
 
     def send_message(self, message_text: str, topic: str = TOPIC) -> None:
+        print(f"Producer: Sending Text message [{message_text}]")
         self.send_payload(message_text.encode("utf-8"), topic)
 
     def send_payload(
@@ -53,8 +54,6 @@ class MessageProducer:
             )
         if self._delivery_errors:
             raise KafkaDeliveryError(self._delivery_errors[0])
-
-        print(f"Sent message to Topic: {topic}")
 
 
 def main() -> None:
