@@ -34,7 +34,7 @@ python .\demos\demo2_video_message\run_demo.py
 ```
 
 <video controls width="640">
-  <source src="./demos/demo2_video_message/demo2_video_round_trip.mp4" type="video/mp4">
+  <source src="https://raw.githubusercontent.com/swagatip/multimodal-stream/main/demos/demo2_video_message/demo2_video_round_trip.mp4" type="video/mp4">
   Your browser does not support embedded videos.
 </video>
 
