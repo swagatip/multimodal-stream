@@ -28,6 +28,7 @@ logger = logging.getLogger(__name__)
 MAX_OPERATION_ATTEMPTS = 3
 RETRY_BASE_DELAY_SECONDS = 0.25
 RETRY_MAX_DELAY_SECONDS = 5.0
+EVENT_PROGRESS_LOG_INTERVAL = 32
 RETRYABLE_S3_ERROR_CODES = {
     "InternalError",
     "RequestTimeout",
@@ -81,12 +82,26 @@ class VideoProducer:
         full_sha256 = hashlib.sha256()
         total_size_bytes = 0
         chunk_count = 0
+        debug_progress_enabled = logger.isEnabledFor(logging.DEBUG)
+        events_sent = 0
+        total_event_count = 1
 
         for chunk in self._chunker.create_chunks(video_path):
+            if debug_progress_enabled:
+                total_event_count = chunk.chunk_count + 1
             self._send_video_chunk(video_id, chunk, topic)
+            if debug_progress_enabled:
+                events_sent += 1
             full_sha256.update(chunk.data)
             total_size_bytes += chunk.size_bytes
             chunk_count += 1
+            if (debug_progress_enabled and events_sent % EVENT_PROGRESS_LOG_INTERVAL == 0):
+                logger.debug(
+                    "Video events sent: video_id=%s sent_events=%d total_events=%d",
+                    video_id,
+                    events_sent,
+                    total_event_count,
+                )
 
         self._send_video_completed(
             video_id,
@@ -96,6 +111,15 @@ class VideoProducer:
             chunk_count,
             topic,
         )
+        
+        if debug_progress_enabled:
+            events_sent += 1
+            logger.debug(
+                "Video events sent: video_id=%s sent_events=%d total_events=%d",
+                video_id,
+                events_sent,
+                total_event_count,
+            )
         return video_id
 
     def _send_video_chunk(
