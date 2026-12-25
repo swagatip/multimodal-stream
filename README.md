@@ -44,13 +44,14 @@ https://github.com/user-attachments/assets/765b9d62-d834-43e3-a486-e64aea3f6d9f
 
 Prerequisites: Docker Desktop and Python 3.10 or later.
 
-1. Configure local SeaweedFS S3 credentials and start Kafka and SeaweedFS from the repository root. Use local-only credentials, and keep these environment variables set in the PowerShell session where you run the application:
+1. Configure local SeaweedFS S3 credentials, and Postgres database password. Start Kafka, SeaweedFS, and Postgres from the repository root. Use local-only credentials, and keep these environment variables set in the PowerShell session where you run the application:
 
 ```powershell
 $env:AWS_ACCESS_KEY_ID = "local-video-access-key"
 $env:AWS_SECRET_ACCESS_KEY = "local-video-secret-key-change-me"
 $env:AWS_DEFAULT_REGION = "us-east-1"
 $env:OBJECT_STORAGE_ENDPOINT_URL = "http://localhost:8333"
+$env:POSTGRES_PASSWORD = "choose-a-local-development-password"
 docker compose up -d
 ```
 Tip: Run the following to see if docker is running:
@@ -94,6 +95,95 @@ python .\src\multimodal_stream\producer.py
 ```powershell
 docker compose down
 ```
+### Configuration to setup postgresql database locally
+
+PostgreSQL is available locally at `localhost:5432`. Compose creates the `multimodal_stream` database and a `sample_table` with a text primary key (`id`) and a required text `value` column. Its data is kept in the `postgres_data` named volume.
+
+The SQL initialization script runs automatically when PostgreSQL first creates its data directory. If you already have a database volume, apply it manually to create `sample_table`:
+
+```powershell
+docker compose exec -T postgres psql -U multimodal_stream -d multimodal_stream -f /docker-entrypoint-initdb.d/001_init_postgres.sql
+```
+
+1. Steps to verify SQL Connection:
+```powershell
+$env:AWS_ACCESS_KEY_ID = "local-video-access-key"
+$env:AWS_SECRET_ACCESS_KEY = "local-video-secret-key-change-me"
+$env:AWS_DEFAULT_REGION = "us-east-1"
+$env:POSTGRES_PASSWORD = "choose-a-local-development-password"
+docker compose up -d postgres
+docker compose ps postgres
+```
+
+2. Verify if postgres is accepting connections:
+```powershell
+docker compose exec postgres pg_isready -U multimodal_stream -d multimodal_stream
+```
+Output should look like this:
+
+```powershell
+/run/postgresql:5432 - accepting connections
+```
+
+3. Verify a basic query succeeds: 
+```powershell
+ docker compose exec postgres psql -U multimodal_stream -d multimodal_stream -c "SELECT 1;"
+ ```
+
+```powershell
+?column? 
+----------
+        1
+(1 row)
+```
+
+4. Check the table and try a row:
+
+```powershell
+docker compose exec postgres psql -U multimodal_stream -d multimodal_stream -c "\d sample_table"
+docker compose exec postgres psql -U multimodal_stream -d multimodal_stream -c "INSERT INTO sample_table (id, value) VALUES ('demo-1', 'hello PostgreSQL') ON CONFLICT (id) DO UPDATE SET value = EXCLUDED.value"
+docker compose exec postgres psql -U multimodal_stream -d multimodal_stream -c "SELECT id, value FROM sample_table"
+```
+
+5. List tables in the database
+
+```powershell
+docker compose exec postgres psql -U multimodal_stream -d multimodal_stream -c "\dt"
+```
+
+#### Python repository for `sample_table`
+
+The repository provides `create`, `get`, `list_all`, `update`, and `delete` methods. Set the connection URL in the same PowerShell session after choosing a local password:
+
+```powershell
+$env:DATABASE_URL = "postgresql+psycopg://multimodal_stream:$($env:POSTGRES_PASSWORD)@localhost:5432/multimodal_stream"
+```
+
+Run the script from the repository root to exercise all five operations against PostgreSQL. It creates a uniquely named temporary record and deletes it when finished:
+
+```powershell
+$env:PYTHONPATH = ".\src"
+$env:DATABASE_URL = "postgresql+psycopg://multimodal_stream:$($env:POSTGRES_PASSWORD)@localhost:5432/multimodal_stream"
+python .\scripts\database\sample_postgres_repository.py
+```
+Output should look like this:
+
+```powershell
+Created record: SampleTableRecord(id='sample-check-2c0c01b6', value='initial value')
+Read record: SampleTableRecord(id='sample-check-2c0c01b6', value='initial value')
+Updated record: SampleTableRecord(id='sample-check-2c0c01b6', value='updated value')
+Listed records successfully.
+Deleted record: sample-check-2c0c01b6
+PostgreSQL repository CRUD check passed.
+```
+
+
+Run the repository unit tests with SQLite in memory:
+
+```powershell
+$env:PYTHONPATH = ".\src"
+python -m unittest discover -s tests\unit\database -v
+```
 
 ### Day-to-Day Development Workflow
 
@@ -105,10 +195,11 @@ $env:AWS_ACCESS_KEY_ID = "local-video-access-key"
 $env:AWS_SECRET_ACCESS_KEY = "local-video-secret-key-change-me"
 $env:AWS_DEFAULT_REGION = "us-east-1"
 $env:OBJECT_STORAGE_ENDPOINT_URL = "http://localhost:8333"
+$env:POSTGRES_PASSWORD = "choose-a-local-development-password"
 $env:PYTHONPATH = ".\src"
 ```
 
-1. Start Kafka and SeaweedFS if needed:
+1. Start Kafka, SeaweedFS and Postgres if needed:
 
    ```powershell
    docker compose ps # To check the docker status
